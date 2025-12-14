@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Delivery App</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Auth Page (Signup/Login) -->
+        <div id="auth-page" class="page active">
+            <div class="auth-container">
+                <h1>Food Delivery</h1>
+                <div class="auth-tabs">
+                    <button class="tab-btn active" data-tab="signup">Sign Up</button>
+                    <button class="tab-btn" data-tab="login">Login</button>
+                </div>
+
+                <!-- Signup Form -->
+                <form id="signup-form" class="auth-form active">
+                    <input type="text" id="signup-name" placeholder="Name" required>
+                    <input type="tel" id="signup-phone" placeholder="Phone Number (10 digits)" pattern="[0-9]{10}" required>
+                    <input type="password" id="signup-password" placeholder="Password (min 6 characters)" minlength="6" required>
+                    <button type="submit">Sign Up</button>
+                    <div id="signup-error" class="error-message"></div>
+                </form>
+
+                <!-- Login Form -->
+                <form id="login-form" class="auth-form">
+                    <input type="tel" id="login-phone" placeholder="Phone Number" required>
+                    <input type="password" id="login-password" placeholder="Password" required>
+                    <button type="submit">Login</button>
+                    <div id="login-error" class="error-message"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Home Page -->
+        <div id="home-page" class="page">
+            <nav class="navbar">
+                <div class="nav-brand">Food Delivery</div>
+                <div class="nav-actions">
+                    <button class="wishlist-btn" onclick="showWishlist()">
+                        Wishlist <span id="wishlist-count">0</span>
+                    </button>
+                    <button class="cart-btn" onclick="showCart()">
+                        Cart <span id="cart-count">0</span>
+                    </button>
+                    <div class="user-dropdown">
+                        <button class="user-btn" onclick="toggleDropdown()">
+                            <span id="user-name">User</span> ▼
+                        </button>
+                        <div id="dropdown-menu" class="dropdown-menu">
+                            <a href="#" onclick="showProfile()">Profile</a>
+                            <a href="#" id="admin-link" onclick="showAdminPage()" style="display: none;">Admin Dashboard</a>
+                            <a href="#" onclick="logout()">Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label><input type="checkbox" id="filter-veg" onchange="applyFilters()"> Veg</label>
+                    <label><input type="checkbox" id="filter-nonveg" onchange="applyFilters()"> Non-Veg</label>
+                </div>
+                <div class="filter-group">
+                    <label>Price Range: ₹<span id="min-price-display">0</span> - ₹<span id="max-price-display">1000</span></label>
+                    <input type="range" id="price-range" min="0" max="1000" value="1000" oninput="updatePriceDisplay()">
+                </div>
+                <div class="filter-group">
+                    <select id="category-filter" onchange="applyFilters()">
+                        <option value="">All Categories</option>
+                        <option value="Biryani">Biryani</option>
+                        <option value="Pizza">Pizza</option>
+                        <option value="Meals">Meals</option>
+                        <option value="Desserts">Desserts</option>
+                        <option value="Drinks">Drinks</option>
+                        <option value="Starters">Starters</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <select id="sort-filter" onchange="applyFilters()">
+                        <option value="">Sort By</option>
+                        <option value="priceLow">Price: Low to High</option>
+                        <option value="priceHigh">Price: High to Low</option>
+                        <option value="popular">Popular</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="dishes-container" class="dishes-grid">
+                <!-- Dishes will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Cart Modal -->
+        <div id="cart-modal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeCart()">&times;</span>
+                <h2>Your Cart</h2>
+                <div id="cart-items"></div>
+                <div id="cart-summary"></div>
+                <button class="checkout-btn" onclick="proceedToPayment()">Checkout</button>
+            </div>
+        </div>
+
+        <!-- Wishlist Modal -->
+        <div id="wishlist-modal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeWishlist()">&times;</span>
+                <h2>Your Wishlist</h2>
+                <div id="wishlist-items" class="dishes-grid"></div>
+            </div>
+        </div>
+
+        <!-- Payment Page -->
+        <div id="payment-page" class="page">
+            <div class="payment-container">
+                <h2>Payment</h2>
+                <div class="payment-methods">
+                    <div class="payment-option" onclick="selectPayment('phonepe')">
+                        <img src="https://logos-world.net/wp-content/uploads/2021/02/PhonePe-Logo.png" alt="PhonePe" style="width: 100px;">
+                        <span>PhonePe</span>
+                    </div>
+                    <div class="payment-option" onclick="selectPayment('gpay')">
+                        <img src="https://logos-world.net/wp-content/uploads/2020/11/Google-Pay-Logo.png" alt="Google Pay" style="width: 100px;">
+                        <span>Google Pay</span>
+                    </div>
+                    <div class="payment-option" onclick="selectPayment('paytm')">
+                        <img src="https://logos-world.net/wp-content/uploads/2020/11/Paytm-Logo.png" alt="Paytm" style="width: 100px;">
+                        <span>Paytm</span>
+                    </div>
+                </div>
+                <div id="payment-details"></div>
+                <button id="confirm-payment-btn" class="confirm-btn" onclick="confirmPayment()" disabled>Confirm Payment</button>
+            </div>
+        </div>
+
+        <!-- Order Tracking Page -->
+        <div id="tracking-page" class="page">
+            <div class="tracking-container">
+                <h2>Order Tracking</h2>
+                <div id="orders-list"></div>
+            </div>
+        </div>
+
+        <!-- Thank You Page -->
+        <div id="thankyou-page" class="page">
+            <div class="thankyou-container">
+                <h1>Thank You!</h1>
+                <p>Your order has been placed successfully.</p>
+                <div id="order-summary-thanks"></div>
+                <button onclick="showHome()">Continue Shopping</button>
+                <button onclick="reorder()">Reorder</button>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profile-page" class="page">
+            <div class="profile-container">
+                <h2>Profile</h2>
+                <form id="profile-form">
+                    <input type="text" id="profile-name" placeholder="Name" required>
+                    <input type="tel" id="profile-phone" placeholder="Phone Number" required>
+                    <input type="password" id="profile-password" placeholder="New Password (leave blank to keep current)">
+                    <button type="submit">Update Profile</button>
+                </form>
+                <button onclick="logout()" class="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="admin-page" class="page">
+            <nav class="navbar">
+                <div class="nav-brand">Admin Dashboard</div>
+                <button onclick="showHome()">Back to Home</button>
+            </nav>
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="showAdminTab('orders')">Orders</button>
+                <button class="admin-tab" onclick="showAdminTab('dishes')">Dishes</button>
+                <button class="admin-tab" onclick="showAdminTab('restaurants')">Restaurants</button>
+                <button class="admin-tab" onclick="showAdminTab('analytics')">Analytics</button>
+                <button class="admin-tab" onclick="showAdminTab('users')">Users</button>
+            </div>
+
+            <!-- Orders Tab -->
+            <div id="admin-orders" class="admin-content active">
+                <h2>All Orders</h2>
+                <div id="admin-orders-list"></div>
+            </div>
+
+            <!-- Dishes Tab -->
+            <div id="admin-dishes" class="admin-content">
+                <h2>Dish Management</h2>
+                <button onclick="showAddDishModal()">Add New Dish</button>
+                <div id="admin-dishes-list"></div>
+            </div>
+
+            <!-- Edit Dish Modal -->
+            <div id="edit-dish-modal" class="modal">
+                <div class="modal-content">
+                    <span class="close" onclick="closeEditDishModal()">&times;</span>
+                    <h2>Edit Dish</h2>
+                    <form id="edit-dish-form">
+                        <input type="hidden" id="edit-dish-id">
+                        <input type="text" id="edit-dish-name" placeholder="Dish Name" required>
+                        <input type="url" id="edit-dish-videoUrl" placeholder="Video URL (https://...)" required>
+                        <input type="number" id="edit-dish-price" placeholder="Price" min="0" step="0.01" required>
+                        <select id="edit-dish-category" required>
+                            <option value="">Select Category</option>
+                            <option value="Biryani">Biryani</option>
+                            <option value="Pizza">Pizza</option>
+                            <option value="Meals">Meals</option>
+                            <option value="Desserts">Desserts</option>
+                            <option value="Drinks">Drinks</option>
+                            <option value="Starters">Starters</option>
+                        </select>
+                        <label>
+                            <input type="checkbox" id="edit-dish-isVeg"> Vegetarian
+                        </label>
+                        <label>
+                            <input type="checkbox" id="edit-dish-availability" checked> Available
+                        </label>
+                        <select id="edit-dish-restaurant" required>
+                            <option value="">Select Restaurant</option>
+                        </select>
+                        <button type="submit">Update Dish</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Add Dish Modal -->
+            <div id="add-dish-modal" class="modal">
+                <div class="modal-content">
+                    <span class="close" onclick="closeAddDishModal()">&times;</span>
+                    <h2>Add New Dish</h2>
+                    <form id="add-dish-form">
+                        <input type="text" id="add-dish-name" placeholder="Dish Name" required>
+                        <input type="url" id="add-dish-videoUrl" placeholder="Video URL (https://...)" required>
+                        <input type="number" id="add-dish-price" placeholder="Price" min="0" step="0.01" required>
+                        <select id="add-dish-category" required>
+                            <option value="">Select Category</option>
+                            <option value="Biryani">Biryani</option>
+                            <option value="Pizza">Pizza</option>
+                            <option value="Meals">Meals</option>
+                            <option value="Desserts">Desserts</option>
+                            <option value="Drinks">Drinks</option>
+                            <option value="Starters">Starters</option>
+                        </select>
+                        <label>
+                            <input type="checkbox" id="add-dish-isVeg" checked> Vegetarian
+                        </label>
+                        <label>
+                            <input type="checkbox" id="add-dish-availability" checked> Available
+                        </label>
+                        <select id="add-dish-restaurant" required>
+                            <option value="">Select Restaurant</option>
+                        </select>
+                        <button type="submit">Add Dish</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Restaurants Tab -->
+            <div id="admin-restaurants" class="admin-content">
+                <h2>Restaurant Management</h2>
+                <button onclick="showAddRestaurantModal()">Add New Restaurant</button>
+                <div id="admin-restaurants-list"></div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="admin-analytics" class="admin-content">
+                <h2>Analytics</h2>
+                <div id="analytics-content"></div>
+            </div>
+
+            <!-- Users Tab -->
+            <div id="admin-users" class="admin-content">
+                <h2>User Management</h2>
+                <div id="admin-users-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
